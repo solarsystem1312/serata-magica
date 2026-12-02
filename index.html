@@ -227,9 +227,9 @@ html.blu .nav button[aria-current="page"]{background:rgba(212,167,60,.16);color:
   <h1 class="sr-only" id="room-title">WoodHouse</h1>
   <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
   <div class="sr-only">
-    <a id="maps-link" href="https://www.google.com/maps/search/?api=1&query=Piazza+dell%27Isolotto+Firenze" target="_blank" rel="noopener">Apri in Maps</a>
-    <section data-sr-room="festa"><p>Sabato 21 novembre, ore 21:30, Piazza dell'Isolotto, Firenze.</p><button type="button" data-sr-act="copyAddress">Copia indirizzo</button><h2>Le regole del tempio</h2><ol><li>Meno auto possibile: organizzatevi con i passaggi e riempite i posti.</li><li>Il link è solo per gli/le invitat*: non condividetelo con nessun altr*.</li><li>La quota si paga esclusivamente con bonifico.</li><li>Niente alcolici portati da fuori: dentro c’è l’open bar, già incluso nel prezzo.</li><li>Niente sudicio in giro: ogni cosa al suo posto.</li><li>Niente sigarette o mozziconi per terra.</li><li>Rispetto per il luogo e per le persone, sempre.</li><li>I fascisti non sono ammessi.</li></ol></section>
-    <section data-sr-room="quota" hidden><p>Quota 30 euro, pagamento in attesa. IBAN IT60 X054 2811 1010 0000 0123 456, causale WoodHouse – Lunetta.</p><button type="button" data-sr-act="copyIban">Copia IBAN</button></section>
+    <a id="maps-link" href="https://maps.app.goo.gl/GvGFUFA6TLpoKk646?g_st=ac" target="_blank" rel="noopener">Apri in Maps</a>
+    <section data-sr-room="festa"><p>Sabato 12 dicembre, ore 21:00, Coeli Aula.</p><button type="button" data-sr-act="copyAddress">Copia indirizzo</button><h2>Le regole del tempio</h2><ol><li>Meno auto possibile: organizzatevi con i passaggi e riempite i posti.</li><li>Il link è solo per gli/le invitat*: non condividetelo con nessun altr*.</li><li>La quota si paga esclusivamente con bonifico.</li><li>Niente alcolici portati da fuori: dentro c’è l’open bar, già incluso nel prezzo.</li><li>Niente sudicio in giro: ogni cosa al suo posto.</li><li>Niente sigarette o mozziconi per terra.</li><li>Rispetto per il luogo e per le persone, sempre.</li><li>I fascisti non sono ammessi.</li></ol></section>
+    <section data-sr-room="quota" hidden><p>Quota 20 euro. IBAN IT40K03268223000EM002650562, intestato a Michelangelo Gabrielli.</p><button type="button" data-sr-act="copyIban">Copia IBAN</button></section>
     <section data-sr-room="passaggi" hidden><p>Auto di Kosmo alle 21:00 da Santa Maria Novella, 2 posti. Auto di Aurora alle 21:10 da Campo di Marte, 1 posto. Auto di Dani alle 21:15 da Rifredi, 3 posti.</p></section>
     <section data-sr-room="ospiti" hidden><p>14 ospiti su 30: Dani, Lesciarr, Lunetta, Kosmo, Nebula, Aurora, Cometa, Saturno e altr*.</p></section>
   </div>
@@ -311,13 +311,28 @@ function countdownText(){
 }
 function announce(msg){ var a = document.getElementById('announce'); a.textContent = ''; setTimeout(function(){ a.textContent = msg; }, 30); }
 function copyText(txt, okMsg){
+  txt = String(txt || '');
   var done = function(){ announce(okMsg); };
-  try { navigator.clipboard.writeText(txt).then(done, function(){ announce('Copia non riuscita'); }); } catch(err) { announce('Copia non riuscita'); }
+  function fallback(){
+    var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, txt.length); } catch(e) {}
+    var ok = false; try { ok = document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta); try { window.getSelection().removeAllRanges(); } catch(e) {}
+    if (ok) done(); else announce('Copia non riuscita');
+  }
+  try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fallback); else fallback(); } catch(err) { fallback(); }
+}
+function ibanPlain(){ return String(PARTY.iban || '').replace(/\s+/g, '').toUpperCase(); }
+function updateSR(){
+  var f = document.querySelector('[data-sr-room="festa"] p'), q = document.querySelector('[data-sr-room="quota"] p');
+  if (f) f.textContent = partyDateText() + ', ore ' + PARTY.time + ', ' + PARTY.place + '.';
+  if (q) q.textContent = 'Quota ' + PARTY.fee + ' euro, da versare entro il ' + PAY_BY + '. IBAN ' + ibanPlain() + ', intestato a ' + (PARTY.holder || '') + '. Causale ' + PARTY.name + ' – ' + (USER.nick || 'il tuo nickname') + '.';
 }
 var ACTIONS = {
   maps: function(){ document.getElementById('maps-link').click(); },
-  copyAddress: function(){ copyText("Piazza dell'Isolotto, Firenze", 'Indirizzo copiato'); },
-  copyIban: function(){ copyText('IT60X0542811101000000123456', 'IBAN copiato'); }
+  copyAddress: function(){ copyText(PARTY.place, 'Indirizzo copiato'); },
+  copyIban: function(){ copyText(ibanPlain(), 'IBAN copiato'); }
 };
 document.addEventListener('click', function(e){
   var a = e.target.closest('[data-sr-act]');
@@ -849,7 +864,7 @@ var SB_KEY = 'sb_publishable_Qk3StPe2F1chhXh-1Vontg_xf5d_4do';
 var HOSTS = {
   lecardon1312: { id: 'host-lecardon', name: 'Lesciarr' },
   danis1312: { id: 'host-dani', name: 'Dani' },
-  filbleim1312: { id: 'host-filblame', name: 'Fil Blame' },
+  filbleim1312: { id: 'host-filblame', name: 'Fil' },
   tommypera1312: { id: 'host-tommypera', name: 'Tommy Pera' },
   miche1312: { id: 'u-mw6ad58t60pop', name: 'YungSteit' }
 };
@@ -1332,6 +1347,7 @@ function refreshWorld(){
   if (atriumFrieze && changed('frieze', PARTY.name)) { var ft = String(PARTY.name || '').toUpperCase(), fm = atriumFrieze.material[4]; fm.map.dispose(); fm.map = tex(1536, 288, inscription(ft, ft.length > 14 ? 112 : 150, true)); fm.emissiveMap = fm.map; fm.needsUpdate = true; }
   if (frontCanvas && changed('cardname', PARTY.name) && (phase === 'intro' || phase === 'key' || phase === 'checking')) drawFront();
   TITLES.festa = PARTY.name;
+  updateSR();
   if (steleSlab && changed('stele', [PARTY, countdownText()])) { var m = steleSlab.material[4]; m.map.dispose(); m.map = faceTex(2.6, 2.1, drawStele); m.needsUpdate = true; }
   if (quotaSlab && changed('quota', [PARTY, USER.nick])) { var q = quotaSlab.material[4]; q.map.dispose(); q.map = faceTex(2.6, 1.6, drawQuotaFace); q.needsUpdate = true; }
   if (sealMat && changed('seal', !!(me() && me().paid))) { sealMat.map.dispose(); sealMat.map = tex(256, 256, drawSeal); sealMat.needsUpdate = true; }
